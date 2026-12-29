@@ -10,7 +10,7 @@ import pytest
 from click.testing import CliRunner
 
 from sqlite_utils import ANY, Database, cli
-from sqlite_utils.db import ForeignKey, Index
+from sqlite_utils.db import ForeignKey, Index, NoTable
 
 
 def write_json(file_path, data):
@@ -2484,6 +2484,20 @@ def test_schema(tmpdir, options, expected):
     )
     assert result.exit_code == 0
     assert result.output == expected
+
+
+def test_schema_missing_table(tmpdir):
+    db_path = str(tmpdir / "test.db")
+    Database(db_path).close()
+    result = CliRunner().invoke(cli.cli, ["schema", db_path, "missing"])
+    assert result.exit_code == 1
+    assert result.output == 'Error: Table missing does not exist\n'
+
+
+def test_schema_property_missing_table():
+    db = Database(memory=True)
+    with pytest.raises(NoTable, match="Table missing does not exist"):
+        db["missing"].schema
 
 
 def test_long_csv_column_value(tmpdir):

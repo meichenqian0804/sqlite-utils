@@ -2255,11 +2255,14 @@ class Queryable:
         return {column.name: column_affinity(column.type) for column in self.columns}
 
     @property
-    def schema(self) -> str:
+def schema(self) -> str:
         "SQL schema for this table or view."
-        return self.db.execute(
+        row = self.db.execute(
             "select sql from sqlite_master where name = ?", (self.name,)
-        ).fetchone()[0]
+        ).fetchone()
+        if row is None:
+            raise NoTable(f"Table {self.name} does not exist")
+        return row[0]
 
 
 class Table(Queryable):
